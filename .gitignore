@@ -1,0 +1,22 @@
+# Byte-compiled
+__pycache__/
+*.py[cod]
+*.class
+
+# Envs
+.venv/
+.env
+
+# Packages
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# IDE
+.vscode/
+.idea/
+
+# Data
+weights/*.pt
+uploads/
