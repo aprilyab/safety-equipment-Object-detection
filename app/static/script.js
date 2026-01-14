@@ -1,11 +1,22 @@
 const form = document.getElementById('upload-form');
 const fileInput = document.getElementById('file-input');
 const fileLabel = document.getElementById('file-label');
+const uploadArea = document.querySelector('.upload-area');
 const statusEl = document.getElementById('status');
 const previewEl = document.getElementById('preview');
 const resultEl = document.getElementById('result');
 const loadingEl = document.getElementById('loading');
 const submitBtn = document.getElementById('submit-btn');
+
+function showLoading() {
+  loadingEl.hidden = false;
+  loadingEl.classList.add('active');
+}
+
+function hideLoading() {
+  loadingEl.classList.remove('active');
+  loadingEl.hidden = true;
+}
 
 function setStatus(message, isError = false) {
   statusEl.textContent = message;
@@ -20,12 +31,7 @@ function setPreview(file) {
   previewEl.appendChild(img);
 }
 
-function setResultPlaceholder() {
-  resultEl.innerHTML = '<span class="placeholder">Detection output will appear here.</span>';
-}
-
-fileInput.addEventListener('change', () => {
-  const file = fileInput.files[0];
+function handleSelectedFile(file) {
   if (!file) {
     fileLabel.textContent = 'Drop an image here or click to browse.';
     setStatus('Waiting for upload.');
@@ -33,9 +39,46 @@ fileInput.addEventListener('change', () => {
     previewEl.innerHTML = '<span class="placeholder">No image selected.</span>';
     return;
   }
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  fileInput.files = dt.files;
   fileLabel.textContent = file.name;
   setStatus('Ready to run detection.');
   setPreview(file);
+  hideLoading();
+}
+
+function setResultPlaceholder() {
+  resultEl.innerHTML = '<span class="placeholder">Detection output will appear here.</span>';
+}
+
+fileInput.addEventListener('change', () => {
+  const file = fileInput.files[0];
+  handleSelectedFile(file);
+});
+
+['dragenter', 'dragover'].forEach(eventName => {
+  uploadArea.addEventListener(eventName, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    uploadArea.classList.add('dragging');
+  });
+});
+
+['dragleave', 'drop'].forEach(eventName => {
+  uploadArea.addEventListener(eventName, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    uploadArea.classList.remove('dragging');
+  });
+});
+
+uploadArea.addEventListener('drop', (e) => {
+  const dropped = e.dataTransfer?.files?.[0];
+  if (!dropped) {
+    return;
+  }
+  handleSelectedFile(dropped);
 });
 
 form.addEventListener('submit', async (e) => {
@@ -49,7 +92,7 @@ form.addEventListener('submit', async (e) => {
   formData.append('file', file);
 
   submitBtn.disabled = true;
-  loadingEl.hidden = false;
+  showLoading();
   setStatus('Uploading and running inference...');
 
   try {
@@ -75,7 +118,10 @@ form.addEventListener('submit', async (e) => {
     setStatus('Error: ' + err.message, true);
     setResultPlaceholder();
   } finally {
-    loadingEl.hidden = true;
+    hideLoading();
     submitBtn.disabled = false;
   }
 });
+
+// Ensure overlay is hidden on initial load even if cache served older HTML
+hideLoading();
